@@ -1,6 +1,12 @@
 <!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>내 말 좀 들어줘</title>
 <meta name="referrer" content="strict-origin">
 <script>
+let movedDraft=''
+if(location.hash.startsWith('#draft=')){
+ movedDraft=location.hash.slice(7,5000)
+ try{history.replaceState(null,'',location.pathname)}catch{}
+}
+</script><script>
 if(location.origin==='https://comsoongi26-com.github.io' && location.pathname.startsWith('/bantok/') && !navigator.globalPrivacyControl && navigator.doNotTrack!=='1'){
  const id='G-TM84FN384K'
  window.dataLayer=window.dataLayer||[]
@@ -108,6 +114,7 @@ footer button:last-child{background:#30392c;color:white}
 #appLink:not([hidden]){display:block}
 #msg:empty{display:none}
 @media(max-width:390px){footer svg{display:none}}
+dialog{font:500 16px/1.5 Banner,sans-serif}dialog button,#chromeOpen{padding:12px;background:#ffebf1;margin:3px;color:inherit;border-radius:9px;text-decoration:none}#chromeOpen:not([hidden]){display:inline-block;background:#30392c;color:white}
 </style>
 <main><header><h1>내 말 좀 들어줘</h1></header>
 <aside aria-label="반톡 전송 예시">
@@ -122,7 +129,7 @@ footer button:last-child{background:#30392c;color:white}
 <section><b id=scope>글자색</b><i></i></section><section><b>배경색</b><i></i></section></details></article>
 <footer><button id=copy><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V3H3v12h2"/></svg>이미지 복사</button><button id=save><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>JPG 저장</button><button id=send><svg viewBox="0 0 24 24" style="fill:black"><path d="M12 3C0 3-1 15 7 17l-1 4 6-3C25 18 25 3 12 3Z"/></svg>카톡 공유</button></footer>
 <div id=msg role=status></div><button id="appLink" hidden>앱 링크 공유</button></main>
-<dialog><img alt="완성된 공지"><p>이미지를 길게 누르거나 우클릭해 저장한 뒤 카톡에 첨부하세요.</p><button onclick="this.parentNode.close()">닫기</button></dialog>
+<dialog><img alt="완성된 공지"><p id="guide"></p><a id="chromeOpen" hidden>작성한 공지를 Chrome에서 열기</a><button id="clip" hidden>이미지 복사</button><button id="retry" hidden>PNG로 공유</button><button onclick="this.parentNode.close()">닫기</button></dialog>
 
 <script>
 document.querySelector("time").textContent=new Date().toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit",hour12:true})
@@ -212,6 +219,21 @@ bars.forEach((bar,j)=>{
  let label=document.createElement('label');label.innerHTML='<input type=color aria-label="'+(j?'배경':'글자')+'색 직접 선택">';label.firstChild.oninput=e=>apply(e.target.value);bar.append(label)
 })
 $('#reset').onclick=()=>{init();t.focus()};init(true)
+function packDraft(){
+ const p=[...new Set(colors)]
+ return btoa(unescape(encodeURIComponent(JSON.stringify([old,face.value,ink,bg,p,colors.map(k=>p.indexOf(k)),heavy,baseBold])))).replaceAll('+','-').replaceAll('/','_')
+}
+if(movedDraft){
+ try{
+ const [v,w,i,j,p,idx,h,b0]=JSON.parse(decodeURIComponent(escape(atob(movedDraft.replaceAll('-','+').replaceAll('_','/')))))
+ const hex=k=>typeof k==='string'&&/^#[0-9a-f]{6}$/i.test(k)
+ if(typeof v==='string'&&v.length<=80&&!v.includes('\r')&&['300','500'].includes(w)&&hex(i)&&hex(j)&&Array.isArray(p)&&p.every(hex)&&Array.isArray(idx)&&idx.length===v.length&&idx.every(n=>Number.isInteger(n)&&hex(p[n]))&&Array.isArray(h)&&h.length===v.length&&h.every(k=>typeof k==='boolean')){
+ old=t.value=v;face.value=w;ink=i;bg=j;colors=idx.map(n=>p[n]);heavy=h;baseBold=!!b0;paint()
+ msg.textContent='공지를 불러왔어요. 카톡 공유를 눌러 주세요.'
+ }
+ }catch{}
+ movedDraft=''
+}
 if(document.fonts && document.fonts.load){
  for(const weight of [500,300]){
    Promise.resolve().then(()=>document.fonts.load(weight+' 140px Banner','공지')).then(()=>{
@@ -221,10 +243,41 @@ if(document.fonts && document.fonts.load){
 }
 function valid(){if(t.value.trim())return true;msg.textContent='공지 문구를 입력해 주세요.';t.focus()}
 function jpg(){let raw=atob(c.toDataURL('image/jpeg',.98).split(',')[1]);return new File([Uint8Array.from(raw,k=>k.charCodeAt(0))],'반톡공지-'+Date.now()+'.jpg',{type:'image/jpeg'})}
-function fallback(){$('img').src=c.toDataURL('image/jpeg',.98);$('dialog').showModal()}
+const dlg=$('dialog'),guide=$('#guide'),clip=$('#clip'),chromeOpen=$('#chromeOpen'),retry=$('#retry')
+function fallback(action='save'){
+ const android=/Android/i.test(navigator.userAgent)
+ $('img').src=c.toDataURL('image/jpeg',.98)
+ chromeOpen.hidden=!(android&&action==='share')
+ if(!chromeOpen.hidden)chromeOpen.href='intent://comsoongi26-com.github.io/bantok/#draft='+packDraft()+'#Intent;scheme=https;package=com.android.chrome;end'
+ clip.hidden=action==='copy'||!navigator.clipboard?.write||!window.ClipboardItem
+ retry.hidden=action!=='share'||!navigator.share||!shareable('png')
+ guide.textContent=action==='share'?(android?'이 창에서는 이미지 공유가 안 돼요. Chrome으로 공지를 옮긴 뒤 카톡 공유를 다시 눌러 주세요. 열리지 않으면 이미지를 길게 눌러 복사하세요.':'이미지를 길게 눌러 공유하거나 복사해 카톡에 붙여넣으세요.'):'이미지를 길게 누르거나 우클릭해 복사하거나 저장하세요.'
+ if(!dlg.open)dlg.showModal()
+}
+function shareable(ext){
+ try{
+ if(!navigator.share)return null
+ const type=ext==='jpg'?'image/jpeg':'image/png'
+ const raw=atob(c.toDataURL(type,.98).split(',')[1])
+ const file=new File([Uint8Array.from(raw,k=>k.charCodeAt(0))],'bantok.'+ext,{type})
+ const data={files:[file]}
+ if(typeof navigator.canShare==='function'&&!navigator.canShare(data))return null
+ return data
+ }catch{return null}
+}
+async function shareImage(pngOnly){
+ if(!valid())return
+ const data=(!pngOnly&&shareable('jpg'))||shareable('png')
+ if(!data)return fallback('share')
+ try{await navigator.share(data);if(dlg.open)dlg.close()}
+ catch(e){if(e.name!=='AbortError'){fallback('share');if(data.files[0].type==='image/png')retry.hidden=true}}
+}
+retry.onclick=()=>shareImage(true)
+clip.onclick=()=>{dlg.close();$('#copy').click()}
+dlg.onclose=()=>chromeOpen.removeAttribute('href')
 $('#save').onclick=()=>{if(!valid())return;let f=jpg(),el=document.createElement('a');el.href=URL.createObjectURL(f);el.download=f.name;document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(el.href),60000);msg.innerHTML='다운로드 폴더를 확인하세요. <button>이미지 직접 열기</button>';msg.querySelector('button').onclick=fallback}
-$('#send').onclick=async()=>{if(!valid())return;try{let data={files:[jpg()]};if(!navigator.canShare?.(data))return fallback();await navigator.share(data)}catch(e){if(e.name!=='AbortError')fallback()}}
-$('#copy').onclick=async()=>{if(!valid())return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>c.toBlob(r))})]);msg.textContent='복사했어요. 카톡 대화창에 붙여넣으세요.'}catch{fallback()}}
+$('#send').onclick=()=>shareImage(false)
+$('#copy').onclick=async()=>{if(!valid())return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>c.toBlob(r))})]);msg.textContent='복사했어요. 카톡 대화창에 붙여넣으세요.'}catch{fallback('copy')}}
 if(typeof location!=='undefined' && location.protocol==='https:' && window.top===window.self){
  const link=$('#appLink')
  link.hidden=false
