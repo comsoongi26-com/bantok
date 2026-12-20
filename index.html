@@ -1,4 +1,9 @@
-<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>내 말 좀 들어줘</title>
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><link rel="icon" href="./icon-192.png"><meta name="theme-color" content="#edf7df"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="반톡 확성기">
+<script>
+let installRequest=null
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installRequest=event})
+</script>
+<title>내 말 좀 들어줘</title>
 <meta name="referrer" content="strict-origin">
 <script>
 let movedDraft=''
@@ -117,6 +122,9 @@ footer button:last-child{background:#30392c;color:white}
 dialog{font:500 16px/1.5 Banner,sans-serif}dialog button,#chromeOpen{padding:12px;background:#ffebf1;margin:3px;color:inherit;border-radius:9px;text-decoration:none}#chromeOpen:not([hidden]){display:inline-block;background:#30392c;color:white}
 #androidHint{font-size:14px;line-height:1.5;margin:8px 0;color:#354334}#transfer input{position:static;opacity:1;width:100%;height:40px;border:1px solid #ccc;border-radius:6px;font:16px system-ui;padding:6px}#transfer small{display:block;margin:6px 0}#transfer{margin-top:10px}dialog button{font:inherit}dialog img{border-radius:8px}
 #kakaoHelp{background:white;padding:12px 14px;border-radius:12px;margin:0 0 10px;color:#374431;font-size:14px;line-height:1.5;word-break:keep-all}#startChrome{display:block;text-align:center;background:#30392c;color:white;text-decoration:none;border-radius:9px;font-size:16px;font-weight:700;padding:11px;margin-bottom:8px}
+.homeActions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.homeActions #appLink,#addHome{margin:0;font:500 14px Banner,system-ui;color:#405237;text-decoration:none;background:none;padding:10px 6px}
+#addHome{font-weight:700}#installGuide{max-width:390px;padding:20px}#installGuide h2{font-size:19px;margin:0}#installGuide p{white-space:pre-line;word-break:keep-all;line-height:1.65}#installGuide button{width:100%;margin:0}
 </style>
 <main><header><h1>내 말 좀 들어줘</h1></header>
 <div id="kakaoHelp" hidden><a id="startChrome" href="intent://comsoongi26-com.github.io/bantok/#Intent;scheme=https;package=com.android.chrome;end">Chrome에서 열기 ↗</a><div>카톡 안에서는 이미지 복사와 공유가 제한될 수 있어요. 버튼이 안 되면 카톡 메뉴에서 ‘다른 브라우저로 열기’를 선택하세요.</div></div>
@@ -131,8 +139,9 @@ dialog{font:500 16px/1.5 Banner,sans-serif}dialog button,#chromeOpen{padding:12p
 <section><b>글꼴</b><select id=face aria-label="글꼴"><option value="500">Pretendard Medium</option><option value="300">Pretendard Light</option></select><button id=bold aria-pressed="false"><strong>B</strong>굵게</button></section>
 <section><b id=scope>글자색</b><i></i></section><section><b>배경색</b><i></i></section></details></article>
 <div id="androidHint" hidden></div><footer><button id=copy><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V3H3v12h2"/></svg>이미지 복사</button><button id=save><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>JPG 저장</button><button id=send><svg viewBox="0 0 24 24" style="fill:black"><path d="M12 3C0 3-1 15 7 17l-1 4 6-3C25 18 25 3 12 3Z"/></svg>카톡 공유</button></footer>
-<div id=msg role=status></div><button id="appLink" hidden>앱 링크 공유</button></main>
+<div id=msg role=status></div><div class="homeActions"><button id="addHome" hidden>⊕ 홈 화면에 추가</button><button id="appLink" hidden>앱 링크 공유</button></div></main>
 <dialog><img alt="완성된 공지"><p id="guide"></p><a id="chromeOpen" hidden>작성한 공지를 Chrome에서 열기</a><button id="clip" hidden>이미지 복사</button><button id="retry" hidden>PNG로 공유</button><div id="transfer" hidden><button id="moveLink">Chrome용 주소 복사</button><small id="moveHelp">주소를 Chrome 주소창에 붙여넣으세요. 공지 내용이 포함되니 다른 사람에게 보내지 마세요.</small><input id="moveURL" aria-label="작성 중인 공지 주소" readonly hidden></div><button onclick="this.parentNode.close()">닫기</button></dialog>
+<dialog id="installGuide" aria-labelledby="installTitle"><h2 id="installTitle">홈 화면에 추가</h2><p id="installText"></p><form method="dialog"><button>확인</button></form></dialog>
 
 <script>
 document.querySelector("time").textContent=new Date().toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit",hour12:true})
@@ -340,4 +349,31 @@ if(typeof location!=='undefined' && location.protocol==='https:' && window.top==
   }catch(e){if(e.name!=='AbortError')window.prompt('앱 주소를 복사하세요',url)}
  }
 }
+</script>
+<script>
+(()=>{
+ const home=document.querySelector('#addHome')
+ const mode=window.matchMedia('(display-mode: standalone)')
+ function sync(){home.hidden=mode.matches||!!navigator.standalone}
+ sync()
+ mode.addEventListener?.('change',sync)
+ window.addEventListener('appinstalled',()=>{installRequest=null;home.hidden=true})
+ home.onclick=async()=>{
+  if(installRequest){
+   const request=installRequest
+   installRequest=null
+   try{await request.prompt();if((await request.userChoice).outcome==='accepted')home.hidden=true;return}catch{}
+  }
+  const ua=navigator.userAgent
+  const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+  const inside=/KAKAOTALK|Instagram|FBAV|; wv\)/i.test(ua)
+  let help
+  if(ios)help=(inside?'카톡 등 앱 안에서 열었다면 먼저 메뉴에서 Safari로 열어 주세요.\n':'')+'1. Safari에서 공유 버튼(□↑)을 누르세요.\n2. 홈 화면에 추가를 선택하세요. 목록에 없으면 동작 편집에서 추가하세요.\n3. 웹 앱으로 열기가 보이면 켜고 추가를 누르세요.'
+  else if(/Android/i.test(ua))help=(inside?'먼저 화면 위의 Chrome에서 열기 또는 브라우저 메뉴의 다른 브라우저로 열기를 선택하세요.\n':'')+(/SamsungBrowser/i.test(ua)?'삼성 인터넷 메뉴(☰)에서 현재 페이지 추가 → 홈 화면을 선택하세요.':'Chrome 메뉴(⋮)에서 홈 화면에 추가를 누르고 설치 또는 바로가기 만들기를 선택하세요.')
+  else help='Chrome이나 Edge 주소창의 설치 아이콘 또는 메뉴에서 앱 설치를 선택하세요. Mac의 Safari에서는 파일 → Dock에 추가를 선택하세요.'
+  document.querySelector('#installText').textContent=help
+  document.querySelector('#installGuide').showModal()
+ }
+ if('serviceWorker' in navigator&&location.pathname.startsWith('/bantok/'))navigator.serviceWorker.register('./sw.js').catch(()=>{})
+})()
 </script></html>
