@@ -115,6 +115,7 @@ footer button:last-child{background:#30392c;color:white}
 #msg:empty{display:none}
 @media(max-width:390px){footer svg{display:none}}
 dialog{font:500 16px/1.5 Banner,sans-serif}dialog button,#chromeOpen{padding:12px;background:#ffebf1;margin:3px;color:inherit;border-radius:9px;text-decoration:none}#chromeOpen:not([hidden]){display:inline-block;background:#30392c;color:white}
+#androidHint{font-size:14px;line-height:1.5;margin:8px 0;color:#354334}#transfer input{position:static;opacity:1;width:100%;height:40px;border:1px solid #ccc;border-radius:6px;font:16px system-ui;padding:6px}#transfer small{display:block;margin:6px 0}#transfer{margin-top:10px}dialog button{font:inherit}dialog img{border-radius:8px}
 </style>
 <main><header><h1>내 말 좀 들어줘</h1></header>
 <aside aria-label="반톡 전송 예시">
@@ -127,9 +128,9 @@ dialog{font:500 16px/1.5 Banner,sans-serif}dialog button,#chromeOpen{padding:12p
 <details><summary>꾸미기</summary><small id=hint></small>
 <section><b>글꼴</b><select id=face aria-label="글꼴"><option value="500">Pretendard Medium</option><option value="300">Pretendard Light</option></select><button id=bold aria-pressed="false"><strong>B</strong>굵게</button></section>
 <section><b id=scope>글자색</b><i></i></section><section><b>배경색</b><i></i></section></details></article>
-<footer><button id=copy><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V3H3v12h2"/></svg>이미지 복사</button><button id=save><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>JPG 저장</button><button id=send><svg viewBox="0 0 24 24" style="fill:black"><path d="M12 3C0 3-1 15 7 17l-1 4 6-3C25 18 25 3 12 3Z"/></svg>카톡 공유</button></footer>
+<div id="androidHint" hidden></div><footer><button id=copy><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V3H3v12h2"/></svg>이미지 복사</button><button id=save><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>JPG 저장</button><button id=send><svg viewBox="0 0 24 24" style="fill:black"><path d="M12 3C0 3-1 15 7 17l-1 4 6-3C25 18 25 3 12 3Z"/></svg>카톡 공유</button></footer>
 <div id=msg role=status></div><button id="appLink" hidden>앱 링크 공유</button></main>
-<dialog><img alt="완성된 공지"><p id="guide"></p><a id="chromeOpen" hidden>작성한 공지를 Chrome에서 열기</a><button id="clip" hidden>이미지 복사</button><button id="retry" hidden>PNG로 공유</button><button onclick="this.parentNode.close()">닫기</button></dialog>
+<dialog><img alt="완성된 공지"><p id="guide"></p><a id="chromeOpen" hidden>작성한 공지를 Chrome에서 열기</a><button id="clip" hidden>이미지 복사</button><button id="retry" hidden>PNG로 공유</button><div id="transfer" hidden><button id="moveLink">Chrome용 주소 복사</button><small id="moveHelp">주소를 Chrome 주소창에 붙여넣으세요. 공지 내용이 포함되니 다른 사람에게 보내지 마세요.</small><input id="moveURL" aria-label="작성 중인 공지 주소" readonly hidden></div><button onclick="this.parentNode.close()">닫기</button></dialog>
 
 <script>
 document.querySelector("time").textContent=new Date().toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit",hour12:true})
@@ -244,24 +245,50 @@ if(document.fonts && document.fonts.load){
 function valid(){if(t.value.trim())return true;msg.textContent='공지 문구를 입력해 주세요.';t.focus()}
 function jpg(){let raw=atob(c.toDataURL('image/jpeg',.98).split(',')[1]);return new File([Uint8Array.from(raw,k=>k.charCodeAt(0))],'반톡공지-'+Date.now()+'.jpg',{type:'image/jpeg'})}
 const dlg=$('dialog'),guide=$('#guide'),clip=$('#clip'),chromeOpen=$('#chromeOpen'),retry=$('#retry')
+const android=/Android/i.test(navigator.userAgent)
+const embedded=/KAKAOTALK|; wv\)|Instagram|FBAV/i.test(navigator.userAgent)
+const notice=$('#androidHint')
+function warn(text){
+ notice.hidden=false
+ notice.textContent=text
+}
+if(android&&(embedded||!navigator.share||!navigator.clipboard?.write)){
+ warn('이 창에서는 이미지 공유나 복사가 제한될 수 있어요. 가능하면 처음부터 Chrome에서 열어 주세요.')
+}
+const moveURL=$('#moveURL'),moveHelp=$('#moveHelp')
+$('#moveLink').onclick=async()=>{
+ const url='https://comsoongi26-com.github.io/bantok/#draft='+packDraft()
+ moveURL.value=url
+ try{
+  await navigator.clipboard.writeText(url)
+  moveHelp.textContent='복사했어요. Chrome 주소창에 붙여넣으세요. 공지가 포함된 주소이니 다른 사람에게 보내지 마세요.'
+ }catch{
+  moveURL.hidden=false;moveURL.focus();moveURL.select();moveURL.setSelectionRange(0,url.length)
+  moveHelp.textContent='아래 주소를 길게 눌러 전체 복사한 뒤 Chrome 주소창에 붙여넣으세요. 공지 내용이 포함돼요.'
+ }
+}
 function fallback(action='save'){
  const android=/Android/i.test(navigator.userAgent)
  $('img').src=c.toDataURL('image/jpeg',.98)
- chromeOpen.hidden=!(android&&action==='share')
+ const transfer=android&&action!=='save'
+ chromeOpen.hidden=!transfer||(!embedded&&/Chrome\//.test(navigator.userAgent)&&!/SamsungBrowser/.test(navigator.userAgent))
+ $('#transfer').hidden=!transfer
+ moveURL.hidden=true;moveURL.value=''
+ moveHelp.textContent='주소를 Chrome 주소창에 붙여넣으세요. 공지 내용이 포함되니 다른 사람에게 보내지 마세요.'
  if(!chromeOpen.hidden)chromeOpen.href='intent://comsoongi26-com.github.io/bantok/#draft='+packDraft()+'#Intent;scheme=https;package=com.android.chrome;end'
  clip.hidden=action==='copy'||!navigator.clipboard?.write||!window.ClipboardItem
  retry.hidden=action!=='share'||!navigator.share||!shareable('png')
- guide.textContent=action==='share'?(android?'이 창에서는 이미지 공유가 안 돼요. Chrome으로 공지를 옮긴 뒤 카톡 공유를 다시 눌러 주세요. 열리지 않으면 이미지를 길게 눌러 복사하세요.':'이미지를 길게 눌러 공유하거나 복사해 카톡에 붙여넣으세요.'):'이미지를 길게 누르거나 우클릭해 복사하거나 저장하세요.'
- if(!dlg.open)dlg.showModal()
+ guide.textContent=action==='save'?'이미지를 길게 누르거나 우클릭해 저장하세요.':(action==='copy'?'이미지를 복사하지 못했어요. ':'공유 창을 열지 못했어요. ')+(transfer&&!chromeOpen.hidden?'Chrome에서 공지를 열고 카톡 공유를 눌러 주세요.':'위 이미지를 길게 눌러 공유나 이미지 복사를 선택하세요.')
+ if(!dlg.open){if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')}
 }
 function shareable(ext){
  try{
- if(!navigator.share)return null
+ if(typeof navigator.share!=='function')return null
  const type=ext==='jpg'?'image/jpeg':'image/png'
  const raw=atob(c.toDataURL(type,.98).split(',')[1])
  const file=new File([Uint8Array.from(raw,k=>k.charCodeAt(0))],'bantok.'+ext,{type})
  const data={files:[file]}
- if(typeof navigator.canShare==='function'&&!navigator.canShare(data))return null
+ if(typeof navigator.canShare==='function'){try{if(!navigator.canShare(data))return null}catch{}}
  return data
  }catch{return null}
 }
@@ -270,14 +297,26 @@ async function shareImage(pngOnly){
  const data=(!pngOnly&&shareable('jpg'))||shareable('png')
  if(!data)return fallback('share')
  try{await navigator.share(data);if(dlg.open)dlg.close()}
- catch(e){if(e.name!=='AbortError'){fallback('share');if(data.files[0].type==='image/png')retry.hidden=true}}
+ catch(e){if(e.name==='AbortError'&&android){warn('공유가 열리지 않았다면 이미지를 길게 누르거나 Chrome에서 다시 시도해 주세요.');if(embedded)fallback('share')}else if(e.name!=='AbortError'){fallback('share');if(data.files[0].type==='image/png')retry.hidden=true}}
 }
 retry.onclick=()=>shareImage(true)
 clip.onclick=()=>{dlg.close();$('#copy').click()}
-dlg.onclose=()=>chromeOpen.removeAttribute('href')
+dlg.onclose=()=>{if(!dlg.open){chromeOpen.removeAttribute('href');moveURL.value=''}}
 $('#save').onclick=()=>{if(!valid())return;let f=jpg(),el=document.createElement('a');el.href=URL.createObjectURL(f);el.download=f.name;document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(el.href),60000);msg.innerHTML='다운로드 폴더를 확인하세요. <button>이미지 직접 열기</button>';msg.querySelector('button').onclick=fallback}
 $('#send').onclick=()=>shareImage(false)
-$('#copy').onclick=async()=>{if(!valid())return;try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>c.toBlob(r))})]);msg.textContent='복사했어요. 카톡 대화창에 붙여넣으세요.'}catch{fallback('copy')}}
+$('#copy').onclick=async()=>{
+ if(!valid())return
+ try{
+  if(!navigator.clipboard?.write||!window.ClipboardItem)throw Error()
+  const png=android?sharePngBlob():new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error()),'image/png'))
+  await navigator.clipboard.write([new ClipboardItem({'image/png':png})])
+  msg.textContent='복사했어요. 카톡 대화창에 붙여넣으세요.'
+ }catch{fallback('copy')}
+}
+function sharePngBlob(){
+ const bytes=atob(c.toDataURL('image/png').split(',')[1])
+ return new Blob([Uint8Array.from(bytes,k=>k.charCodeAt(0))],{type:'image/png'})
+}
 if(typeof location!=='undefined' && location.protocol==='https:' && window.top===window.self){
  const link=$('#appLink')
  link.hidden=false
