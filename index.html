@@ -116,8 +116,10 @@ footer button:last-child{background:#30392c;color:white}
 @media(max-width:390px){footer svg{display:none}}
 dialog{font:500 16px/1.5 Banner,sans-serif}dialog button,#chromeOpen{padding:12px;background:#ffebf1;margin:3px;color:inherit;border-radius:9px;text-decoration:none}#chromeOpen:not([hidden]){display:inline-block;background:#30392c;color:white}
 #androidHint{font-size:14px;line-height:1.5;margin:8px 0;color:#354334}#transfer input{position:static;opacity:1;width:100%;height:40px;border:1px solid #ccc;border-radius:6px;font:16px system-ui;padding:6px}#transfer small{display:block;margin:6px 0}#transfer{margin-top:10px}dialog button{font:inherit}dialog img{border-radius:8px}
+#kakaoHelp{background:white;padding:12px 14px;border-radius:12px;margin:0 0 10px;color:#374431;font-size:14px;line-height:1.5;word-break:keep-all}#startChrome{display:block;text-align:center;background:#30392c;color:white;text-decoration:none;border-radius:9px;font-size:16px;font-weight:700;padding:11px;margin-bottom:8px}
 </style>
 <main><header><h1>내 말 좀 들어줘</h1></header>
+<div id="kakaoHelp" hidden><a id="startChrome" href="intent://comsoongi26-com.github.io/bantok/#Intent;scheme=https;package=com.android.chrome;end">Chrome에서 열기 ↗</a><div>카톡 안에서는 이미지 복사와 공유가 제한될 수 있어요. 버튼이 안 되면 카톡 메뉴에서 ‘다른 브라우저로 열기’를 선택하세요.</div></div>
 <aside aria-label="반톡 전송 예시">
 <div class=room><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg><div>우리 반 단톡방 <span>28</span></div><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></div>
 <div class=incoming><div class=avatar>🐥</div><div>반장<div class=bubble>줴줴이야</div></div></div>
@@ -224,6 +226,7 @@ function packDraft(){
  const p=[...new Set(colors)]
  return btoa(unescape(encodeURIComponent(JSON.stringify([old,face.value,ink,bg,p,colors.map(k=>p.indexOf(k)),heavy,baseBold])))).replaceAll('+','-').replaceAll('/','_')
 }
+const movedFromOtherBrowser=!!movedDraft
 if(movedDraft){
  try{
  const [v,w,i,j,p,idx,h,b0]=JSON.parse(decodeURIComponent(escape(atob(movedDraft.replaceAll('-','+').replaceAll('_','/')))))
@@ -252,7 +255,16 @@ function warn(text){
  notice.hidden=false
  notice.textContent=text
 }
-if(android&&(embedded||!navigator.share||!navigator.clipboard?.write)){
+if(android&&/KAKAOTALK/i.test(navigator.userAgent)){
+ const initial=packDraft()
+ $('#kakaoHelp').hidden=false
+ $('#startChrome').onclick=function(){
+  const current=packDraft()
+  const fragment=current===initial&&!movedFromOtherBrowser?'':'#draft='+current
+  this.href='intent://comsoongi26-com.github.io/bantok/'+fragment+'#Intent;scheme=https;package=com.android.chrome;end'
+  if(fragment) setTimeout(()=>{if(!document.hidden)fallback('share')},1800)
+ }
+}else if(android&&(embedded||!navigator.share||!navigator.clipboard?.write)){
  warn('이 창에서는 이미지 공유나 복사가 제한될 수 있어요. 가능하면 처음부터 Chrome에서 열어 주세요.')
 }
 const moveURL=$('#moveURL'),moveHelp=$('#moveHelp')
