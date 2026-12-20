@@ -34,7 +34,11 @@ button,select,textarea{font:inherit;color:inherit;border:0;background:white;bord
 button,select,input{cursor:pointer}
 button:active{opacity:.72}
 button:focus-visible,label:focus-within,select:focus-visible,textarea:focus{outline:2px solid #87475e;outline-offset:2px}
-#reset{position:absolute;right:0;background:none;font-size:14px;color:#4b5548;padding:7px 0 7px 5px}
+.entry{display:flex;align-items:center;gap:6px;background:white;border-radius:9px;margin-top:6px;padding-right:6px}
+.entry textarea{flex:1;min-width:0;margin:0}
+.entry:focus-within{outline:2px solid #87475e;outline-offset:2px}
+.entry textarea:focus{outline:none}
+#reset{flex:none;background:#ffebf1;color:#694554;font-size:14px;padding:0 9px;min-height:44px}
 aside{background:#bacee0;border-radius:14px;padding:12px 16px 17px;color:#172536}
 .room,.row,.sent,.incoming,section,footer,i{display:flex;align-items:center}
 .room,.row{justify-content:space-between}
@@ -105,14 +109,14 @@ footer button:last-child{background:#30392c;color:white}
 #msg:empty{display:none}
 @media(max-width:390px){footer svg{display:none}}
 </style>
-<main><header><h1>내 말 좀 들어줘</h1><button id=reset>↺ 초기화</button></header>
+<main><header><h1>내 말 좀 들어줘</h1></header>
 <aside aria-label="반톡 전송 예시">
 <div class=room><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg><div>우리 반 단톡방 <span>28</span></div><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></div>
 <div class=incoming><div class=avatar>🐥</div><div>반장<div class=bubble>줴줴이야</div></div></div>
 <div class=incoming><div class=avatar style="background:#ffe5ef">🐰</div><div>부반장<div class=bubble>엄.</div></div></div>
 <div class=sent><div><b>27</b><time></time></div><canvas width=1800 height=900 aria-label="보낸 공지 이미지 미리보기"></canvas></div></aside>
 <article><div class=row><b>공지 문구</b><small id=count></small></div>
-<textarea rows=2 maxlength=80 aria-label="공지 문구" placeholder="반톡에 올릴 내용을 입력하세요"></textarea>
+<div class="entry"><textarea rows=2 maxlength=80 aria-label="공지 문구" placeholder="반톡에 올릴 내용을 입력하세요"></textarea><button type="button" id=reset>↺ 초기화</button></div>
 <details><summary>꾸미기</summary><small id=hint></small>
 <section><b>글꼴</b><select id=face aria-label="글꼴"><option value="500">Pretendard Medium</option><option value="300">Pretendard Light</option></select><button id=bold aria-pressed="false"><strong>B</strong>굵게</button></section>
 <section><b id=scope>글자색</b><i></i></section><section><b>배경색</b><i></i></section></details></article>
@@ -196,7 +200,7 @@ function paint(keepMessage=false){
  x.restore()
  $('#count').textContent=t.value.length+' / 80';pick()
 }
-function init(){old=t.value='방과후 신청서 내일까지 제출';face.value='500';baseBold=false;heavy=Array(old.length).fill(false);ink=white;bg=black;colors=Array(old.length).fill(ink);colors.fill(yellow,8,12);paint()}
+function init(example=false){old=t.value=example?'방과후 신청서 내일까지 제출':'';face.value='500';baseBold=false;heavy=Array(old.length).fill(false);ink=white;bg=black;colors=Array(old.length).fill(ink);if(example)colors.fill(yellow,8,12);paint()}
 t.oninput=()=>{let v=t.value,i=0,j=0;while(i<Math.min(old.length,v.length)&&old[i]===v[i])i++
 while(j<Math.min(old.length,v.length)-i&&old[old.length-j-1]===v[v.length-j-1])j++
 heavy.splice(i,old.length-i-j,...Array(v.length-i-j).fill(baseBold));colors.splice(i,old.length-i-j,...Array(v.length-i-j).fill(ink));old=v;paint()}
@@ -207,7 +211,7 @@ bars.forEach((bar,j)=>{
  let k=document.createElement('button');k.style.background=k.dataset.color=col;k.title=(j?'배경 ':'글자 ')+['검정','흰색','노랑','빨강','분홍','보라','파랑','초록'][n];k.onmousedown=e=>e.preventDefault();k.onclick=()=>apply(col);bar.append(k)})
  let label=document.createElement('label');label.innerHTML='<input type=color aria-label="'+(j?'배경':'글자')+'색 직접 선택">';label.firstChild.oninput=e=>apply(e.target.value);bar.append(label)
 })
-$('#reset').onclick=init;init()
+$('#reset').onclick=()=>{init();t.focus()};init(true)
 if(document.fonts && document.fonts.load){
  for(const weight of [500,300]){
    Promise.resolve().then(()=>document.fonts.load(weight+' 140px Banner','공지')).then(()=>{
